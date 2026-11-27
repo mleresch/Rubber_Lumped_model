@@ -15,7 +15,7 @@ D=0;
 m=10;
 c=3;
 k=50;
-
+c2=4;
 %%
 %substitute the numerical values in the matrices & double to convert the
 %matrices in numerical form

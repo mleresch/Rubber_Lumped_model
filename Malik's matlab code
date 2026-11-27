@@ -1,0 +1,104 @@
+close all;
+%%
+%we define the variable of the system
+syms m1  k1  c1 w0
+
+%the matrix A of the system df/dqi
+A=[0, 1;-k1/m1, -c1/m1];
+%B = df/du
+B=  [ 0 ; 1/m1];
+%C = dg/dq
+C=[1, 0];
+D=0;
+
+%define numerical values:
+m=10;
+c=3;
+k=50;
+
+%%
+%substitute the numerical values in the matrices & double to convert the
+%matrices in numerical form
+A_filled = double(subs(A, [m1 c1 k1], [m c k])); %test values
+B_filled = double(subs(B, [m1 c1 k1], [m c k]));
+C_filled = double(subs(C, [m1 c1 k1], [m c k]));
+sys= ss(A_filled, B_filled, C_filled, D);
+
+
+%natural frequency and damping ration
+wn=sqrt(k1/m1); %natural angular frequency
+w=double(subs(wn, [k1 m1], [k m]));
+
+fn=wn/(2*pi); %natural frequency
+f=double(subs(fn, wn, w));
+
+%damping ration
+zeta1 = c1/(2*sqrt(k1*m1));
+zeta=double(subs(zeta1, [c1 k1 m1], [c k m]));
+
+%%
+%plot of the step response of the system. just F=1N applied constantly ?
+figure;
+step(sys);
+grid on;
+
+%label
+title('Step Response of simple Mass-Spring-Damper System');
+xlabel('Time (s)');
+ylabel('Displacement of m1 in meter in z direction');
+
+%text on plot
+text(30,0.03, sprintf('f_n = %.2f', f), 'FontSize',12)
+text(30,0.028, sprintf('\\omega_n = %.2f', w), 'FontSize',12)
+text(30,0.026, sprintf('\\zeta = %.2f', zeta), 'FontSize',12)
+
+%%
+%plot the impulse response of area 1
+figure;
+impulse(sys);
+grid on;
+%label
+title('Impulse Response of Mass-Spring-Damper System');
+xlabel('Time (s)');
+ylabel('Displacement in z direction of m1 in m');
+
+%text on plot
+text(30,0.03, sprintf('f_n = %.2f', f), 'FontSize',12)
+text(30,0.028, sprintf('\\omega_n = %.2f', w), 'FontSize',12)
+text(30,0.026, sprintf('\\zeta = %.2f', zeta), 'FontSize',12)
+
+
+%%
+%plot the sinusoidal response.
+
+%define values
+
+t=linspace(0, 50, 500);
+u1=sin(w0*t); %u=F
+w=sqrt(k/m);
+u=double(subs(u1, w0, w));
+
+%plot
+figure;
+y=lsim(sys, u, t);
+plot(t,y, 'LineWidth',2);
+%style
+title('sinusoidal Response of Mass-Spring-Damper System');
+xlabel('Time (s)');
+ylabel('Displacement in z direction of m1 in m');
+text(30,0.03, sprintf('f_n = %.2f', f), 'FontSize',12)
+text(30,0.028, sprintf('\\omega_n = %.2f', w), 'FontSize',12)
+text(30,0.026, sprintf('\\zeta = %.2f', zeta), 'FontSize',12)
+
+%% Bode plot
+%plot DB
+figure;
+bodeplot(sys);
+grid on;
+
+%plot magnitude
+figure;
+h = bodeplot(sys);
+setoptions(h,'MagUnits','abs')
+grid on;
+title('Magn - Bode Diagram of Mass-Spring-Damper System');

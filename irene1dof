@@ -1,0 +1,70 @@
+clc;
+close all;
+clear;
+%%
+%defining numerical values
+m=10; %[Kg]
+k=200; %[N/m]
+r=15; %[Kg/s]
+
+%calculating the natural pulsation and damping ratio
+wn=sqrt(k/m);
+h=r/(2*m*wn);
+%natural frequency
+fn = wn/(2*pi);
+wd = wn*sqrt(1-h^2); %forced damped pulsation
+
+%if G(s)=X(s)/F(s)
+s= tf('s');
+G=1/(k+m*s^2+r*s);
+
+%%
+%plotting the step response, given F=1N as a constant
+figure;
+step(G);
+grid on;
+title ('step response of the mass-spring-damper system');
+xlabel('time [s]');
+ylabel('displacement of m [m]');
+
+%%
+%Impulse response (impulse if area is 1 Ns)
+figure;
+impulse(G);
+grid on;
+title('Impulse Response del sistema massa-molla-smorzatore');
+xlabel('Tempo (s)');
+ylabel('Spostamento di m [m]');
+
+%%
+%plotting the sinusoidal response of the system
+wf=1.5*wn; %pulsation of the force applied (more than wn)
+a=wf/wn; %adimensional ratio of pulsations
+t=linspace(0,50,1000);
+F=sin(wf*t);
+
+y=lsim(G,F,t);
+
+figure;
+plot (t,y,'LineWidth',2);
+grid on;
+title('Sinusoidal response of the mass-spring-damper system');
+xlabel('Time [s]');
+ylabel('Displacement [m]');
+
+%%
+%plotting the bode diagram
+figure;
+bode(G);
+grid on;
+title('Bode diagram of the mass-spring-damper system');
+xlabel('adimensional ratio of pulsation')
+ylabel('H(a)');
+
+%%
+% Plotting the bode diagram without dB
+figure;
+h = bodeplot(G);
+setoptions(h, 'MagUnits', 'abs');
+grid on;
+title('Bode diagram (absolute values)');

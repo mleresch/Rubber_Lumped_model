@@ -86,9 +86,9 @@ exportgraphics(gcf, fullfile(folder, 'impulse_Response_3DOF.png'), ...
 %%
 %vary the input
 syms a1 a2 a3 w1 w2 w3
-t= linspace(0, 2, 500);
-a=[-5 1 5];
-w=[30 30 40];
+t= linspace(0, 0.5, 200);
+a=[0 10 0];
+w=[0 100 0];
 u1 = [a1*sin(w1*t); a2*sin(w2*t); a3*sin(w3*t)];
 u= double(subs(u1, [a1 a2 a3 w1 w2 w3], [a w]));
 
@@ -193,3 +193,10 @@ G_23 = G(2,3);
 G_31 = G(3,1);
 G_32 = G(3,2);
 G_33 = G(3,3);
+
+%%
+%example plot G_sn
+figure
+bode(G_11);
+grid on
+title('G_{11} - Bode Magnitude - 3DOF');

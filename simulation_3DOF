@@ -1,0 +1,203 @@
+%% 3DOF free-floating mass-spring-damper simulation
+% Three masses connected in series:
+%   m1 -- (k12,c12) -- m2 -- (k23,c23) -- m3
+%
+% A sinusoidal external force is applied ONLY to mass 2.
+% The system is not connected to ground, so its centre of mass can move.
+%
+% Units: mass [kg], stiffness [N/m], damping [N s/m],
+%        force [N], displacement [m], time [s].
+
+clear; close all; clc;
+
+%% 1. Parameters
+m = [0.5; 0.5; 0.5];       % [m1; m2; m3] [kg]
+c = [3; 3];                 % [c12; c23] [N s/m]
+k = [20; 20];               % [k12; k23] [N/m]
+
+Aforce = 10;                 % Force amplitude [N]
+omega =100;                 % Excitation angular frequency [rad/s]
+Tend = 2;                   % Simulation duration [s]
+
+% Initial conditions: all masses at rest, no initial deformation.
+x0 = [0; 0; 0];             % Displacements [m]
+v0 = [0; 0; 0];             % Velocities [m/s]
+z0 = [x0; v0];
+
+%% 2. Assemble the matrices
+M = diag(m);
+
+C = [ c(1),       -c(1),          0;
+     -c(1),  c(1)+c(2),      -c(2);
+          0,       -c(2),       c(2)];
+
+K = [ k(1),       -k(1),          0;
+     -k(1),  k(1)+k(2),      -k(2);
+          0,       -k(2),       k(2)];
+
+%% 3. Simulate using ode45
+% State z = [x1;x2;x3;v1;v2;v3].
+% Force vector: [0; Aforce*sin(omega*t); 0].
+odeFun = @(t,z) stateDerivative(t,z,M,C,K,Aforce,omega);
+
+opts = odeset('RelTol',1e-8,'AbsTol',1e-10);
+[t,z] = ode45(odeFun,[0 Tend],z0,opts);
+
+x = z(:,1:3);               % Displacements of the three masses [m]
+v = z(:,4:6);               % Velocities [m/s]
+
+%% 4. Calculate the centre-of-mass motion
+Mtotal = sum(m);
+xCM = (x*m)/Mtotal;
+
+% Total external force and its integral (total momentum change).
+F2 = Aforce*sin(omega*t);
+
+%% 5. Plot displacements and centre-of-mass displacement
+figure('Name','3DOF response','Color','w');
+
+subplot(2,1,1);
+plot(t,x(:,1),'LineWidth',1.4); hold on;
+plot(t,x(:,2),'LineWidth',1.4);
+plot(t,x(:,3),'LineWidth',1.4);
+grid on;
+xlabel('Time [s]');
+ylabel('Displacement [m]');
+title('Displacement of the three masses');
+legend('x_1','x_2','x_3','Location','best');
+
+subplot(2,1,2);
+plot(t,xCM,'k','LineWidth',1.5);
+grid on;
+xlabel('Time [s]');
+ylabel('Centre-of-mass displacement [m]');
+title('Rigid-body translation: centre of mass');
+
+%% 6. Plot the applied force
+figure('Name','Applied force','Color','w');
+plot(t,F2,'LineWidth',1.4);
+grid on;
+xlabel('Time [s]');
+ylabel('Force on mass 2 [N]');
+title('Applied sinusoidal force: F_2(t) = A sin(\omega t)');
+
+%% 7. Animate the three masses and connecting elements
+% The animation is schematic (not to scale). The vertical coordinate is
+% only used to separate the masses visually.
+% The horizontal coordinate shows their actual simulated displacement,
+% magnified for visibility.
+
+figure('Name','3DOF animation','Color','w');
+ax = axes;
+hold(ax,'on'); grid(ax,'on');
+xlabel(ax,'Horizontal position (schematic) [m]');
+yticks(ax,[]);
+title(ax,'Free-floating 3DOF system: sinusoidal force on mass 2');
+
+basePos = [0, 1, 2];        % Undeformed schematic positions [m]
+visualScale = 1;            % Increase if the motion is hard to see
+massWidth = 0.22;
+massHeight = 0.32;
+yMass = 0.5;
+
+% Initial graphics objects
+massPatches = gobjects(1,3);
+massLabels = gobjects(1,3);
+for i = 1:3
+    massPatches(i) = rectangle(ax, ...
+        'Position',[basePos(i)-massWidth/2, yMass-massHeight/2, ...
+                    massWidth, massHeight], ...
+        'Curvature',0.08,'FaceColor',[0.25 0.55 0.85], ...
+        'EdgeColor','k','LineWidth',1.2);
+    massLabels(i) = text(ax,basePos(i),yMass, sprintf('m_%d',i), ...
+        'HorizontalAlignment','center','VerticalAlignment','middle', ...
+        'Color','w','FontWeight','bold');
+end
+
+springLines = gobjects(1,2);
+damperLines = gobjects(1,2);
+for j = 1:2
+    springLines(j) = plot(ax,nan,nan,'Color',[0.85 0.25 0.2], ...
+        'LineWidth',1.5);
+    damperLines(j) = plot(ax,nan,nan,'k--','LineWidth',1.2);
+end
+
+forceArrow = quiver(ax,0,1.05,0.35,0,0,'Color',[0.1 0.6 0.2], ...
+    'LineWidth',2,'MaxHeadSize',1.5);
+forceLabel = text(ax,0,1.18,'F_2(t)','Color',[0.1 0.6 0.2], ...
+    'HorizontalAlignment','center');
+
+% Fix axes so the animation does not continually rescale.
+maxDisp = max(abs(x(:)));
+xlim(ax,[min(basePos)-maxDisp-0.8, max(basePos)+maxDisp+0.8]);
+ylim(ax,[0.05 1.45]);
+
+% Use at most about 250 animation frames.
+frameIndices = unique(round(linspace(1,numel(t),min(250,numel(t)))));
+
+for q = 1:numel(frameIndices)
+    idx = frameIndices(q);
+    currentPos = basePos + visualScale*x(idx,:);
+
+    % Update mass positions and labels.
+    for i = 1:3
+        set(massPatches(i),'Position', ...
+            [currentPos(i)-massWidth/2, yMass-massHeight/2, ...
+             massWidth, massHeight]);
+        set(massLabels(i),'Position',[currentPos(i),yMass,0]);
+    end
+
+    % Draw a schematic zig-zag spring and a dashed damper for each link.
+    for j = 1:2
+        xa = currentPos(j)+massWidth/2;
+        xb = currentPos(j+1)-massWidth/2;
+        [xs,ys] = springShape(xa,xb,yMass,0.055,8);
+        set(springLines(j),'XData',xs,'YData',ys);
+
+        % Damper shown as a parallel straight dashed line.
+        set(damperLines(j),'XData',[xa xb],'YData',[yMass-0.13 yMass-0.13]);
+    end
+
+    % Force arrow points right for positive force and left for negative.
+    fNow = F2(idx);
+    arrowLength = 0.35*fNow/max(abs(Aforce),eps);
+    set(forceArrow,'XData',currentPos(2), ...
+        'YData',1.05,'UData',arrowLength,'VData',0);
+    set(forceLabel,'Position',[currentPos(2),1.2,0]);
+
+    title(ax,sprintf('t = %.3f s,   F_2 = %.2f N',t(idx),fNow));
+    drawnow;
+    pause(0.01);
+end
+
+%% 8. Print useful checks
+fprintf('\n--- Simulation checks ---\n');
+fprintf('Total mass: %.3f kg\n',Mtotal);
+fprintf('Excitation frequency: %.3f Hz\n',omega/(2*pi));
+fprintf('Maximum centre-of-mass displacement: %.6g m\n',max(abs(xCM)));
+fprintf('Final centre-of-mass displacement: %.6g m\n',xCM(end));
+
+% For a sinusoidal force starting at zero velocity, the centre-of-mass
+% velocity returns to zero after each complete force period, but the
+% centre of mass can have a non-zero displacement.
+
+%% Local functions (MATLAB R2016b or newer supports functions in scripts)
+function dz = stateDerivative(t,z,M,C,K,Aforce,omega)
+    x = z(1:3);
+    v = z(4:6);
+
+    F = [0; Aforce*sin(omega*t); 0];
+
+    a = M \ (F - C*v - K*x);
+    dz = [v; a];
+end
+
+function [xs,ys] = springShape(xa,xb,yc,amp,nTurns)
+    % Draw a zig-zag spring between xa and xb.
+    n = 2*nTurns + 2;
+    xs = linspace(xa,xb,n);
+    ys = yc*ones(size(xs));
+    if n > 2
+        ys(2:end-1) = yc + amp*(-1).^(1:n-2);
+    end
+end

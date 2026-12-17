@@ -1,0 +1,149 @@
+
+%% SIMULATION AND ANIMATION
+
+% Time vector
+t = 0:0.01:2;
+
+% External forces: excite mass 2
+F = zeros(length(t),3);
+F(:,2) = 10*sin(2*pi*10*t);
+
+% Simulate the system
+[x,tout] = lsim(sys,F,t);
+
+%% ANIMATION
+
+figure('Name','3DOF System Animation');
+
+% Reference positions of the masses
+x0 = [2 5 8];
+
+% Mass dimensions
+massWidth = 0.7;
+massHeight = 0.5;
+
+% Amplification factor for visualisation
+scale = 3;
+
+% Animation speed
+animationStep = 3;
+
+for i = 1:animationStep:length(tout)
+
+    clf;
+    hold on;
+    axis equal;
+    axis([-0.5 10.5 -1.8 1.5]);
+    grid on;
+
+    title('3DOF Mass-Spring-Damper System');
+    xlabel('Horizontal position');
+    ylabel('Vertical position');
+
+    % Current mass positions
+    xpos = x0 + scale*x(i,:);
+
+    %% Draw fixed walls
+    plot([0.5 0.5],[-0.7 0.7],'k','LineWidth',4);
+    plot([9.5 9.5],[-0.7 0.7],'k','LineWidth',4);
+
+    %% Draw masses
+    for j = 1:3
+        rectangle('Position', ...
+            [xpos(j)-massWidth/2, -massHeight/2, ...
+             massWidth, massHeight], ...
+            'FaceColor',[0.3 0.6 0.9], ...
+            'EdgeColor','k', ...
+            'LineWidth',1.5);
+
+        text(xpos(j),0,sprintf('m_%d',j), ...
+            'HorizontalAlignment','center', ...
+            'FontWeight','bold');
+    end
+
+    %% Left wall to mass 1
+    drawSpring([0.5 0.18],[xpos(1)-massWidth/2 0.18]);
+    plot([0.5 xpos(1)-massWidth/2],[-0.18 -0.18],'k--');
+    text(1.05,0.35,'k_{01}');
+    text(1.05,-0.35,'c_{01}');
+
+    %% Mass 1 to mass 2
+    drawSpring([xpos(1)+massWidth/2 0.18], ...
+               [xpos(2)-massWidth/2 0.18]);
+    plot([xpos(1)+massWidth/2 xpos(2)-massWidth/2], ...
+         [-0.18 -0.18],'k--');
+    text(mean(xpos(1:2)),0.35,'k_{12}');
+    text(mean(xpos(1:2)),-0.35,'c_{12}');
+
+    %% Mass 2 to mass 3
+    drawSpring([xpos(2)+massWidth/2 0.18], ...
+               [xpos(3)-massWidth/2 0.18]);
+    plot([xpos(2)+massWidth/2 xpos(3)-massWidth/2], ...
+         [-0.18 -0.18],'k--');
+    text(mean(xpos(2:3)),0.35,'k_{23}');
+    text(mean(xpos(2:3)),-0.35,'c_{23}');
+
+    %% Mass 3 to right wall
+    drawSpring([xpos(3)+massWidth/2 0.18],[9.5 0.18]);
+    plot([xpos(3)+massWidth/2 9.5],[-0.18 -0.18],'k--');
+    text(8.95,0.35,'k_{30}');
+    text(8.95,-0.35,'c_{30}');
+
+    %% Cross connection between mass 1 and mass 3
+    % Diagonal links down to the lower connection
+    plot([xpos(1) xpos(1)],[-0.3 -0.65],'k');
+    plot([xpos(3) xpos(3)],[-0.3 -0.65],'k');
+
+    % Cross spring
+    drawSpring([xpos(1) -0.65],[xpos(3) -0.65]);
+
+    % Cross damper (dashed line)
+    plot([xpos(1) xpos(3)],[-1.0 -1.0],'b--','LineWidth',2);
+
+    text(mean(xpos([1 3])),-0.52,'k_{13}', ...
+        'HorizontalAlignment','center');
+    text(mean(xpos([1 3])),-1.15,'c_{13}', ...
+        'HorizontalAlignment','center','Color','b');
+
+    %% Time display
+    text(0,-1.55,sprintf('Time: %.2f s',tout(i)), ...
+        'FontSize',11);
+
+    drawnow;
+end
+
+%% LOCAL FUNCTION: SPRING DRAWING
+function drawSpring(p1,p2)
+
+    % Vector between endpoints
+    v = p2-p1;
+    L = norm(v);
+    u = v/L;
+
+    % Perpendicular direction
+    n = [-u(2) u(1)];
+
+    % Spring geometry
+    numberOfTurns = 8;
+    amplitude = 0.12;
+    margin = 0.12;
+
+    % Spring endpoints
+    a = p1 + margin*u;
+    b = p2 - margin*u;
+
+    points = zeros(2*numberOfTurns+2,2);
+    points(1,:) = p1;
+    points(end,:) = p2;
+
+    for q = 1:2*numberOfTurns
+        fraction = margin/L + ...
+            (1-2*margin/L)*q/(2*numberOfTurns+1);
+
+        points(q+1,:) = p1 + fraction*v + ...
+            amplitude*(-1)^q*n;
+    end
+
+    plot(points(:,1),points(:,2),'r','LineWidth',1.5);
+
+end

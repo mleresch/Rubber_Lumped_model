@@ -1,0 +1,834 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{xcolor}
+
+
+\title{Lumped Rubber Mount}
+\author{Malik Leresche}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+The objective of this project is to develop a lumped-parameter model of a
+rubber mount and to investigate how its parameters govern the dynamic response
+over frequency. The model will be progressively extended from a simple
+single-degree-of-freedom (1DOF) system to a multi-degree-of-freedom model.
+The predictions will ultimately be compared with the dynamic-stiffness and
+transfer-function measurements provided for the real mount.
+
+The 1DOF model presented here is a first, deliberately simplified step. It
+represents one body of mass $m$ connected to a fixed reference by a linear
+spring of stiffness $k$ and a linear viscous damper of coefficient $c$.
+It is intended to verify the modelling and simulation procedure; it is not yet
+a complete representation of a rubber mount connecting two flexible or moving
+bodies.
+
+\section{1DOF system}
+
+\subsection{Physical model and equation of motion}
+Let $x(t)$ denote the displacement of the mass relative to the fixed reference,
+and let $F(t)$ be the externally applied force. The spring and damper oppose
+the displacement and velocity, respectively. Newton's second law gives
+\begin{equation}
+m\ddot{x}(t)=F(t)-c\dot{x}(t)-kx(t),
+\end{equation}
+or, equivalently,
+\begin{equation}
+\boxed{m\ddot{x}(t)+c\dot{x}(t)+kx(t)=F(t).}
+\label{eq:eom}
+\end{equation}
+The parameters are mass $m$ in kg, viscous damping coefficient $c$ in
+\si{N.s/m}, stiffness $k$ in \si{N/m}, displacement $x$ in m, and force $F$
+in N. The model assumes small motions, linear time-invariant behaviour,
+constant parameters, and a fixed support.
+
+\subsection{State-space formulation}
+To write the second-order equation as a first-order state-space system, define
+the states
+\begin{equation}
+q_1(t)=x(t), \qquad q_2(t)=\dot{x}(t), \qquad
+\mathbf{q}(t)=
+\begin{bmatrix}q_1(t)\\q_2(t)\end{bmatrix}.
+\end{equation}
+Then
+\begin{align}
+\dot{q}_1(t)&=q_2(t),\\
+\dot{q}_2(t)&=-\frac{k}{m}q_1(t)-\frac{c}{m}q_2(t)+\frac{1}{m}F(t).
+\end{align}
+Thus,
+\begin{equation}
+\dot{\mathbf{q}}(t)=\mathbf{A}\mathbf{q}(t)+\mathbf{B}F(t),
+\qquad
+x(t)=\mathbf{C}\mathbf{q}(t)+D F(t),
+\end{equation}
+with
+\begin{equation}
+\mathbf{A}=
+\begin{bmatrix}
+0&1\\
+-\dfrac{k}{m}&-\dfrac{c}{m}
+\end{bmatrix},\quad
+\mathbf{B}=
+\begin{bmatrix}0\\ \dfrac{1}{m}\end{bmatrix},\quad
+\mathbf{C}=\begin{bmatrix}1&0\end{bmatrix},\quad D=0.
+\label{eq:ss}
+\end{equation}
+The input is force and the output is displacement. Therefore, the transfer
+function has units \si{m/N}. The positive sign in the second entry of
+$\mathbf{B}$ follows from defining positive force and positive displacement
+in the same direction.
+
+\subsection{Numerical parameters and characteristic quantities}
+For this initial test model, the following illustrative parameters are used:
+\begin{equation}
+m=\SI{10}{kg},\qquad
+c=\SI{3}{N.s/m},\qquad
+k=\SI{50}{N/m}.
+\end{equation}
+These are test values used to validate the implementation; they are not
+identified BMW measurements.
+
+The undamped natural angular frequency, natural frequency, and damping ratio
+are
+\begin{align}
+\omega_n&=\sqrt{\frac{k}{m}}
+=\sqrt{\frac{50}{10}}
+=\SI{2.236}{rad/s},\\
+f_n&=\frac{\omega_n}{2\pi}
+=\SI{0.356}{Hz},\\
+\zeta&=\frac{c}{2\sqrt{km}}
+=\frac{3}{2\sqrt{50\cdot10}}
+=0.0671.
+\end{align}
+Since $0<\zeta<1$, the system is underdamped. The damped natural angular
+frequency is
+\begin{equation}
+\omega_d=\omega_n\sqrt{1-\zeta^2}
+\approx\SI{2.231}{rad/s}.
+\end{equation}
+The state matrix for the numerical parameters is
+\begin{equation}
+\mathbf{A}=
+\begin{bmatrix}
+0&1\\-5&-0.3
+\end{bmatrix},\qquad
+\mathbf{B}=\begin{bmatrix}0\\0.1\end{bmatrix},\qquad
+\mathbf{C}=\begin{bmatrix}1&0\end{bmatrix},\quad D=0.
+\end{equation}
+Its eigenvalues (the system poles) are approximately
+\begin{equation}
+\lambda_{1,2}=-0.150\pm j\,2.231\ \si{s^{-1}}.
+\end{equation}
+The negative real part indicates decay of the free response, while the
+imaginary part gives the damped oscillation frequency.
+
+\subsection{Transfer function and frequency response}
+Taking the Laplace transform of Eq.~\eqref{eq:eom} with zero initial
+conditions gives
+\begin{equation}
+(ms^2+cs+k)X(s)=F(s),
+\end{equation}
+and hence
+\begin{equation}
+G(s)=\frac{X(s)}{F(s)}
+=\frac{1}{ms^2+cs+k}.
+\label{eq:tf}
+\end{equation}
+The same transfer function is obtained from the state-space realization
+$\mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B}+D$.
+The frequency response is found by setting $s=j\omega$:
+\begin{equation}
+G(j\omega)=\frac{1}{k-m\omega^2+jc\omega}.
+\label{eq:frf}
+\end{equation}
+This force-to-displacement frequency response is the receptance (also called
+compliance), not dynamic stiffness. Its magnitude is
+\begin{equation}
+|G(j\omega)|=
+\frac{1}{\sqrt{(k-m\omega^2)^2+(c\omega)^2}},
+\end{equation}
+with units \si{m/N}. The corresponding dynamic stiffness for this 1DOF
+system is the inverse quantity $1/G(j\omega)$, with units \si{N/m}.
+
+\subsection{Time-domain simulations}
+Three inputs are considered to inspect different aspects of the dynamics.
+
+\paragraph{Unit-step force.}
+The MATLAB command \texttt{step(sys)} applies a unit step at the input.
+Because the input is force, this means a constant force of \SI{1}{N} applied
+from $t=0$. At steady state, acceleration and velocity vanish, so
+$kx_{\mathrm{ss}}=F_0$ and
+\begin{equation}
+x_{\mathrm{ss}}=\frac{F_0}{k}
+=\frac{1}{50}=\SI{0.02}{m}.
+\end{equation}
+The oscillatory transient decays because the system is damped.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_1DOF/Step_Response.png}
+\caption{Displacement response to a unit-step force of \SI{1}{N}.}
+\label{fig:step}
+\end{figure}
+
+\paragraph{Unit-impulse force.}
+The command \texttt{impulse(sys)} applies a unit impulse. Its input has
+units \si{N.s}; the resulting displacement is the impulse response of the
+force-to-displacement system. The response oscillates at approximately
+$\omega_d$ and decays with time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_1DOF/impulse_Response.png}
+\caption{Displacement response to a unit-impulse force.}
+\label{fig:impulse}
+\end{figure}
+
+\paragraph{Harmonic force.}
+A harmonic force with amplitude \SI{1}{N} is applied:
+\begin{equation}
+F(t)=\sin(\omega_n t)\ \si{N},
+\qquad \omega_n=\SI{2.236}{rad/s}.
+\end{equation}
+The excitation is chosen at the undamped natural angular frequency to
+illustrate the response near resonance. The transient response is superposed
+on the steady-state harmonic response. The steady-state displacement
+amplitude at this excitation frequency is
+\begin{equation}
+X_{\mathrm{amp}}=|G(j\omega_n)|F_{\mathrm{amp}}
+=\frac{1}{c\omega_n}
+\approx\SI{0.149}{m}.
+\end{equation}
+This is a near-resonant response, not a frequency sweep.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_1DOF/sinusoidal_response.png}
+\caption{Displacement response to a \SI{1}{N} harmonic force at
+$\omega_n$.}
+\label{fig:sin}
+\end{figure}
+
+\subsection{Bode analysis and physical interpretation}
+The Bode diagram evaluates the magnitude and phase of $G(j\omega)$ over a
+range of angular frequencies. The plots below use a logarithmic frequency
+grid from \SI{0.01}{rad/s} to \SI{100}{rad/s}. At low frequency,
+$|G|\rightarrow 1/k$, so the response is stiffness-controlled. Near
+resonance, damping strongly influences the peak amplitude. At high frequency,
+$|G|\approx 1/(m\omega^2)$, so the response is inertia-controlled.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_1DOF/bode_DB.png}
+\caption{Bode plot in decibels.}
+\label{fig:bodedb}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_1DOF/bode_mag.png}
+\caption{Bode magnitude in linear units.}
+\label{fig:bodeabs}
+\end{figure}
+
+
+\subsection{Interpretation and limitations}
+This 1DOF analysis verifies the implementation of a linear mass--spring--
+damper model in state-space form and illustrates its time- and frequency-
+domain behaviour. It also establishes the distinction between receptance
+$X/F$ and dynamic stiffness $F/X$. The model is not yet sufficient to
+represent the complete rubber mount: it has only one translational degree
+of freedom, one mass connected to a fixed support, and frequency-independent
+viscous damping and stiffness. In the next step, a 2DOF model will allow both
+connected bodies to move. Further extensions will be needed to represent
+multiple translations and rotations, cross-coupling, and the frequency-
+dependent viscoelastic behaviour of rubber.
+
+
+
+
+\section{3DOF model}
+\subsection{introduction}
+To Further understand the system: We continued by modelling a 3DOF system in the air (not attached to the ground). 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_final/drawing_3DOF.png}
+\caption{3DOF system}
+\label{fig:step}
+\end{figure}
+
+\subsection{EOM}
+
+ 
+## 3-DOF Free-Floating Mass-Spring-Damper System
+
+### 3.1 System Description
+
+The system consists of three masses connected in a chain by two spring-damper elements. The system is free-floating, meaning that no mass is directly connected to the ground.
+
+The generalized coordinates are defined as
+
+\[
+\mathbf{q}=
+\begin{bmatrix}
+x_1\\x_2\\x_3
+\end{bmatrix},
+\]
+
+where \(x_i\) represents the horizontal displacement of mass \(i\).
+
+The system parameters are:
+- \(m_1,m_2,m_3\): masses.
+- \(k_{12},k_{23}\): spring stiffnesses.
+- \(c_{12},c_{23}\): damping coefficients.
+- \(F_1,F_2,F_3\): external forces acting on the masses.
+
+### 3.2 Derivation Using Lagrange's Equations
+
+The equations of motion are derived using Lagrange's equations, including the Rayleigh dissipation function to account for viscous damping.
+
+The general form is
+
+\[
+\frac{d}{dt}
+\left(\frac{\partial T}{\partial \dot{x}_i}\right)
+-
+\frac{\partial T}{\partial x_i}
++
+\frac{\partial V}{\partial \dot{x}_i}
+=Q_i,
+\]
+
+where  \(T\) is the kinetic energy, \(V\) is the potential energy and \(Q\) is the non conservative forces.
+
+**Kinetic energy**
+
+The kinetic energy is the sum of the kinetic energies of the three masses:
+
+\[
+T=\frac{1}{2}m_1\dot{x}_1^2
++\frac{1}{2}m_2\dot{x}_2^2
++\frac{1}{2}m_3\dot{x}_3^2.
+\]
+
+**Potential energy**
+
+The potential energy is stored in the two springs. Since there is no connection to the ground, the spring deformation depends on the relative displacement between adjacent masses:
+
+\[
+V=
+\frac{1}{2}k_{12}(x_2-x_1)^2
++
+\frac{1}{2}k_{23}(x_3-x_2)^2.
+\]
+
+
+**Application of Lagrange's equations**
+
+Applying Lagrange's equations to each generalized coordinate gives the following equations.
+
+For mass 1:
+
+\[
+m_1\ddot{x}_1
++c_{12}(\dot{x}_1-\dot{x}_2)
++k_{12}(x_1-x_2)
+=F_1.
+\]
+
+For mass 2:
+
+\[
+\begin{aligned}
+m_2\ddot{x}_2
+&+c_{12}(\dot{x}_2-\dot{x}_1)
++c_{23}(\dot{x}_2-\dot{x}_3)\\
+&+k_{12}(x_2-x_1)
++k_{23}(x_2-x_3)
+=F_2.
+\end{aligned}
+\]
+
+For mass 3:
+
+\[
+m_3\ddot{x}_3
++c_{23}(\dot{x}_3-\dot{x}_2)
++k_{23}(x_3-x_2)
+=F_3.
+\]
+
+### 3.3 Matrix Formulation
+
+The three equations can be assembled into a single matrix equation:
+
+\[
+\boxed{
+\mathbf{M}\ddot{\mathbf{q}}
++\mathbf{D}\dot{\mathbf{q}}
++\mathbf{K}\mathbf{q}
+=\mathbf{U}
+}
+\]
+
+where the generalized force vector is
+
+\[
+\mathbf{U}=
+\begin{bmatrix}
+U_1\\U_2\\U_3
+\end{bmatrix}.
+\]
+
+The mass matrix is
+
+\[
+\mathbf{M}=
+\begin{bmatrix}
+m_1&0&0\\
+0&m_2&0\\
+0&0&m_3
+\end{bmatrix}.
+\]
+
+The damping matrix is
+
+\[
+\mathbf{D}=
+\begin{bmatrix}
+c_{12}&-c_{12}&0\\
+-c_{12}&c_{12}+c_{23}&-c_{23}\\
+0&-c_{23}&c_{23}
+\end{bmatrix}.
+\]
+
+The stiffness matrix is
+
+\[
+\mathbf{K}=
+\begin{bmatrix}
+k_{12}&-k_{12}&0\\
+-k_{12}&k_{12}+k_{23}&-k_{23}\\
+0&-k_{23}&k_{23}
+\end{bmatrix}.
+\]
+
+
+
+### 3.4 State-Space Representation
+
+To obtain the state-space representation, the second-order differential equation is rewritten as a system of first-order differential equations.
+
+The general state-space formulation is
+
+\[
+\dot{\mathbf{z}}=\mathbf{A}\mathbf{z}
++\mathbf{B}\mathbf{u},
+\]
+
+\[
+\mathbf{y}=\mathbf{C}\mathbf{z}
++\mathbf{D}_{ss}\mathbf{u}.
+\]
+
+**Definition of the state vector**
+
+The state vector contains the displacements and velocities of the three masses:
+
+\[
+\mathbf{z}=
+\begin{bmatrix}
+\mathbf{q}\\
+\dot{\mathbf{q}}
+\end{bmatrix}
+=
+\begin{bmatrix}
+x_1\\x_2\\x_3\\
+\dot{x}_1\\\dot{x}_2\\\dot{x}_3
+\end{bmatrix}.
+\]
+
+Therefore,
+
+\[
+\dot{\mathbf{z}}=
+\begin{bmatrix}
+\dot{\mathbf{q}}\\
+\ddot{\mathbf{q}}
+\end{bmatrix}.
+\]
+
+Starting from the equation of motion,
+
+\[
+\mathbf{M}\ddot{\mathbf{q}}
++\mathbf{D}\dot{\mathbf{q}}
++\mathbf{K}\mathbf{q}
+=\mathbf{U},
+\]
+
+the acceleration can be isolated:
+
+\[
+\ddot{\mathbf{q}}
+=
+-\mathbf{M}^{-1}\mathbf{K}\mathbf{q}
+-\mathbf{M}^{-1}\mathbf{D}\dot{\mathbf{q}}
++\mathbf{M}^{-1}\mathbf{u}.
+\]
+
+Substituting this expression into the state-vector derivative gives
+
+\[
+\dot{\mathbf{z}}=
+\begin{bmatrix}
+\dot{\mathbf{q}}\\
+-\mathbf{M}^{-1}\mathbf{K}\mathbf{q}
+-\mathbf{M}^{-1}\mathbf{D}\dot{\mathbf{q}}
++\mathbf{M}^{-1}\mathbf{u}
+\end{bmatrix}.
+\]
+
+By identifying the coefficients of the state vector and the input vector, the state-space matrices are obtained.
+
+**System matrix A**
+
+\[
+\boxed{
+\mathbf{A}=
+\begin{bmatrix}
+\mathbf{0}_{3\times3}&\mathbf{I}_{3\times3}\\
+-\mathbf{M}^{-1}\mathbf{K}&-\mathbf{M}^{-1}\mathbf{D}
+\end{bmatrix}
+}
+\]
+
+This is a \(6\times6\) matrix describing the internal dynamics of the system.
+
+**Input matrix B**
+
+\[
+\boxed{
+\mathbf{B}=
+\begin{bmatrix}
+\mathbf{0}_{3\times3}\\
+\mathbf{M}^{-1}
+\end{bmatrix}
+}
+\]
+
+The input matrix describes how the external forces influence the accelerations of the masses.
+
+**Output matrix C**
+
+Since the objective is to observe the displacement of all three masses, the output vector is
+
+\[
+\mathbf{y}=\mathbf{q}.
+\]
+
+Consequently,
+
+\[
+\boxed{
+\mathbf{C}=
+\begin{bmatrix}
+\mathbf{I}_{3\times3}&\mathbf{0}_{3\times3}
+\end{bmatrix}
+}
+\]
+
+**Feedthrough matrix Dss**
+
+There is no direct instantaneous relationship between the applied forces and the measured displacements. Therefore,
+
+\[
+\boxed{
+\mathbf{D}_{ss}=\mathbf{0}_{3\times3}
+}
+\]
+
+The complete state-space representation is thus
+
+\[
+\boxed{
+\begin{aligned}
+\dot{\mathbf{z}}&=\mathbf{A}\mathbf{z}
++\mathbf{B}\mathbf{u},\\
+\mathbf{y}&=\mathbf{C}\mathbf{z}
++\mathbf{D}_{ss}\mathbf{u}.
+\end{aligned}
+}
+\]
+
+### 3.5 Numerical Implementation
+
+For the numerical simulation, the following parameters are used:
+
+\[
+\begin{aligned}
+m_1=m_2=m_3&=0.5\ \mathrm{kg},\\
+c_{12}=c_{23}&=3\ \mathrm{Ns/m},\\
+k_{12}=k_{23}&=20\ \mathrm{N/m}.
+\end{aligned}
+\]
+
+These values are inserted into the matrices derived above. The resulting matrices are then implemented in MATLAB using the state-space function.
+
+The resulting model has six states, three independent force inputs and three displacement outputs.
+
+\subsection{Matlab}
+ 
+\subsubsection{Step response}
+Now we analyse this system in Matlab using first step response.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_final/Step_Response_3DOF.png}
+\caption{Step_Response_3DOF}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{impulse response}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_final/impulse_Response_3DOF.png}
+\caption{impulse_Response_3DOF}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{sin force on mass 2(represent lumped model)}
+By applying a sin input in mass 2: It kind of represent the final model (simplified). It gives us an idea on how the mass 1 and 3 react (connected to the frame of the car for example) to an vibration from the mass m2 (connected to the motor for example). 
+We tried to use plausible values that represent the vibration of a motor and the damping of a rumber mount. 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_final/choosen_input_3DOF_onlyF2.png}
+\caption{choosen_input_3DOF_onlyF2}
+\label{fig:step}
+\end{figure}
+
+
+\subsubsection{Step input}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_final/Step_Response_3DOF.png}
+\caption{Displacement response to a unit-step force of \SI{1}{N}.}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{bode digram 3DOF}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_final/bode_DB_3DOF.png}
+\caption{bode_DB_3DOF}
+\label{fig:step}
+\end{figure}
+
+Taking a closer look to on transfer function. \[G_{11}\], we look at the displacment in dof 1 when applying a input in dof 1.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_final/G_11_plot.png}
+\caption{G_{11} plot}
+\label{fig:step}
+\end{figure}
+
+\subsection{simulation}
+we also created a simulation to better understand what the 3DOFs system does. See matlab file.
+
+
+
+\section{3DOF system with m1 and m3 attached and free system}
+To better understand the system, we try to make it more realistic by connecting mass 1 and mass 2 such that m1 and m3 represent the outer part of the rubber mount: the part connected with the frame of the vehicule for example. And m2 represent the part connected to the motor for example. 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_2/drawing_3DOF_2.png}
+\caption{representation of the system}
+\label{fig:step}
+\end{figure}
+
+\subsection{Analytics}
+The State space representation of the system change due to this modification. 
+The mass matrix M is unchaged, but the damping matrix and stiffness matrix change to the following matrices:
+
+The damping matrix is
+
+\[
+\mathbf{D}=
+\begin{bmatrix}
+c_{12}\textcolor{red}{{+c_{13}}}&-c_{12}&\textcolor{red}{{-c_{13}}}\\
+-c_{12}&c_{12}+c_{23}&-c_{23}\\
+\textcolor{red}{{-c_{13}}}&-c_{23}&c_{23}\textcolor{red}{{+c_{13}}}
+\end{bmatrix}.
+\]
+The stiffness matrix is
+
+\[
+\mathbf{K}=
+\begin{bmatrix}
+k_{12}\textcolor{red}{{+k_{13}}}&-k_{12}&\textcolor{red}{{-k_{13}}}\\
+-k_{12}&k_{12}+k_{23}&-k_{23}\\
+\textcolor{red}{{-k_{13}}}&-k_{23}&k_{23}\textcolor{red}{{+k_{13}}}
+\end{bmatrix}.
+\]
+
+\subsection{Matlab}
+This new system leads to the following behaviour:
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_2/all_output_bodeplot_2.png}
+\caption{Step_Response_3DOF}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{impulse response}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_2/impulse_Response_3DOF_2.png}
+\caption{impulse_Response_3DOF}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{sin force on mass 2(represent lumped model)}
+By applying a sin input in mass 2: It kind of represent the final model (simplified). It gives us an idea on how the mass 1 and 3 react (connected to the frame of the car for example) to an vibration from the mass m2 (connected to the motor for example). 
+We tried to use plausible values that represent the vibration of a motor and the damping of a rumber mount. 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_2/choosen_input_3DOF_2.png}
+\caption{choosen_input_3DOF_onlyF2}
+\label{fig:step}
+\end{figure}
+
+
+\subsubsection{Step input}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_2/Step_Response_3DOF_2.png}
+\caption{Displacement response to a unit-step force of \SI{1}{N}.}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{bode digram 3DOF}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_2/bode_DB_3DOF_2.png}
+\caption{bode_DB_3DOF}
+\label{fig:step}
+\end{figure}
+
+Taking a closer look to on transfer function. \[G_{11}\], we look at the displacment in dof 1 when applying a input in dof 1.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_2/G_11_plot_2.png}
+\caption{G_{11} plot}
+\label{fig:step}
+\end{figure}
+
+\subsection{simulation}
+we also created a simulation to better understand what the 3DOFs system does. See matlab file.
+
+
+
+\section{3DOF system with m1 and m3 attached and connected to the ground}
+To better understand the system, we then connect m1 and m3 to a fixed ground repsresenting the frame of a vehicule for example. 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_fixed/drawing_3DOF_fixed.png}
+\caption{representation of the system}
+\label{fig:step}
+\end{figure}
+
+\subsection{Analytics}
+The State space representation of the system change due to this modification. 
+The mass matrix M is unchaged, but the damping matrix and stiffness matrix change to the following matrices:
+
+The damping matrix is
+
+\[
+\mathbf{D}=
+\begin{bmatrix}
+c_{12}\textcolor{red}{{+c_{13}}}&-c_{12}&\textcolor{red}{{-c_{13}}}\\
+-c_{12}&c_{12}+c_{23}&-c_{23}\\
+\textcolor{red}{{-c_{13}}}&-c_{23}&c_{23}\textcolor{red}{{+c_{13}}}
+\end{bmatrix}.
+\]
+The stiffness matrix is
+
+\[
+\mathbf{K}=
+\begin{bmatrix}
+k_{12}\textcolor{red}{{+k_{13}}}&-k_{12}&\textcolor{red}{{-k_{13}}}\\
+-k_{12}&k_{12}+k_{23}&-k_{23}\\
+\textcolor{red}{{-k_{13}}}&-k_{23}&k_{23}\textcolor{red}{{+k_{13}}}
+\end{bmatrix}.
+\]
+
+\subsection{Matlab}
+This new system leads to the following behaviour:
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_fixed/all_output_bodeplot_fixed.png}
+\caption{Step_Response_3DOF}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{impulse response}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_fixed/impulse_Response_3DOF_fixed.png}
+\caption{impulse_Response_3DOF}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{sin force on mass 2(represent lumped model)}
+By applying a sin input in mass 2: It kind of represent the final model (simplified). It gives us an idea on how the mass 1 and 3 react (connected to the frame of the car for example) to an vibration from the mass m2 (connected to the motor for example). 
+We tried to use plausible values that represent the vibration of a motor and the damping of a rumber mount. 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_fixed/choosen_input_3DOF_fixed.png}
+\caption{choosen_input_3DOF_onlyF2}
+\label{fig:step}
+\end{figure}
+
+
+\subsubsection{Step input}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_fixed/Step_Response_3DOF_fixed.png}
+\caption{Displacement response to a unit-step force of \SI{1}{N}.}
+\label{fig:step}
+\end{figure}
+
+\subsubsection{bode digram 3DOF}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_fixed/bode_DB_3DOF_fixed.png}
+\caption{bode_DB_3DOF}
+\label{fig:step}
+\end{figure}
+
+Taking a closer look to on transfer function. \[G_{12}\], we look at the displacment in dof 1 when applying a input in dof 2.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{plots_3DOF_fixed/G_12_plot_fixed.png}
+\caption{G_{11} plot}
+\label{fig:step}
+\end{figure}
+
+\subsection{simulation}
+we also created a simulation to better understand what the 3DOFs system does. See matlab file.
+
+
+\end{document}
